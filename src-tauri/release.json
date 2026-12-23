@@ -1,0 +1,152 @@
+[
+  {
+    "path": "Paks/PolishPlaytime2Cenzura_1.1_P.pak",
+    "bytes": 11939927,
+    "sha256": "c3752f4a5cf5098ee5167df8f471ed08650283f52efd7382d46956b17b660009"
+  },
+  {
+    "path": "Movies/01_nobody_is_here_by_choice.mp4",
+    "bytes": 20373668,
+    "sha256": "eee18f953e472cdbc73f3a8b9c1530ca307c5024cacadf084b8a66cedc3c7e78"
+  },
+  {
+    "path": "Movies/02_you_can_take_it.mp4",
+    "bytes": 20365213,
+    "sha256": "f9dda74c2431bfa87f6c7ab604a4d1deeaba7ccadaf0871c78f386b84b126e74"
+  },
+  {
+    "path": "Movies/03_you_can_die_later.mp4",
+    "bytes": 20374908,
+    "sha256": "08d45e26eed3a69af63d76351bc52abf00b9158154994a70be569fc37a6a39de"
+  },
+  {
+    "path": "Movies/04_this_isnt_about_you.mp4",
+    "bytes": 20357942,
+    "sha256": "6d42b3893a3e09d8976cfa0ab9cb3501315a88f1dc95408e453ee42813a61de9"
+  },
+  {
+    "path": "Movies/05_were_almost_there.mp4",
+    "bytes": 20371658,
+    "sha256": "ed87991be16c8beaaea63b8804be3246bcf5ad39018a4e008bac7280cf409725"
+  },
+  {
+    "path": "Movies/06_i_still_have_plans_for_you.mp4",
+    "bytes": 20379853,
+    "sha256": "9cb354d2f9a52da4cb6cc58f2b80097a4f98c23e464a354658d0b49bdaf57490"
+  },
+  {
+    "path": "Movies/07_were_just_getting_started.mp4",
+    "bytes": 20365099,
+    "sha256": "f10ee6850d585aca8b067ecf4455110bda0d456a13ac04bcdcbcac4bb1849a85"
+  },
+  {
+    "path": "Movies/08_there_are_fates_worse_than_death.mp4",
+    "bytes": 20375690,
+    "sha256": "f11fe877a85a2d8182f3f5dfbc96be4898165f16c6a6ad816c71d45dad3ddddd"
+  },
+  {
+    "path": "Movies/09_dont_let_them_near_you.mp4",
+    "bytes": 20365177,
+    "sha256": "10d3dc6208d4a32488a741cc650099ad21c2c73de26e6c320ee7127fef43e5d4"
+  },
+  {
+    "path": "Movies/10_its_not_over.mp4",
+    "bytes": 20359706,
+    "sha256": "d4083cdd7c3760c472f13285c531b94715b8b6db26f613375fddfebec0d845b4"
+  },
+  {
+    "path": "Movies/11_i_never_said_it_would_be_easy.mp4",
+    "bytes": 20377303,
+    "sha256": "a84c0c26c22b7f12876f18c546ecae9b3a89eb8dd9db6e8a4aad38e9ba2505b0"
+  },
+  {
+    "path": "Movies/12_symbols.mp4",
+    "bytes": 20375135,
+    "sha256": "6b853d455c526fa7e617c50274583d219e8ca33efd14ccbd7d4e8f8f04cdd06d"
+  },
+  {
+    "path": "Movies/13_the_prototype_has_saved_us.mp4",
+    "bytes": 20261580,
+    "sha256": "6de9fb9c37c07661b03c5a871868d008123f9e5532aa235cb1618968635b1a76"
+  },
+  {
+    "path": "Movies/14_he_is_loose.mp4",
+    "bytes": 20292621,
+    "sha256": "adb8feb6eb0e75bdef6f7044e1892ff3c1275061600792c3ca741d0127ac0a3c"
+  },
+  {
+    "path": "Movies/15_innovation_is_key.mp4",
+    "bytes": 20279161,
+    "sha256": "3702ea67a9b3441a930c34c06d7bcef50bc9b348bc61d86be19aca26065f0175"
+  },
+  {
+    "path": "Movies/ch2_start_screen.mp4",
+    "bytes": 11444052,
+    "sha256": "daca23c3f1eaac9958085b6a44c436c2bc6a9946306603cb289710fe16303223"
+  },
+  {
+    "path": "Movies/Chapter_2_Credits.mp4",
+    "bytes": 96211476,
+    "sha256": "0aca4c7c45eeb9d69550b9b2592f992ad03c58387f84848c6bca2b198b34a04e"
+  },
+  {
+    "path": "Movies/Chapter_2_Simon_Introduction.mp4",
+    "bytes": 80260249,
+    "sha256": "5a0d2c86048e5a5cdb3c5323cceb37856d86d4427bc33ba4b3433a0f96a42f30"
+  },
+  {
+    "path": "Movies/Chapter_2_Statues_Introduction.mp4",
+    "bytes": 65936423,
+    "sha256": "5ee5572bbefa6c1589ed4c60419ecd4bb780f98e910fcaa945091cc87986c3de"
+  },
+  {
+    "path": "Movies/Chapter_2_Whack_Introduction.mp4",
+    "bytes": 56704640,
+    "sha256": "b4f90f6869ed84616c1b2d715dd1fa643600a877bbbf4f9e20d4bc632b13d7be"
+  },
+  {
+    "path": "Movies/Elliot Ludwig Biography Tape.mp4",
+    "bytes": 75236078,
+    "sha256": "58d212665d13446bd1586f1c3013be73b36e187465df625e5e3a9c110b576cc8"
+  },
+  {
+    "path": "Movies/Green_Hand_Demo.mp4",
+    "bytes": 70767211,
+    "sha256": "c834304ea42d23d877174292a8bc6b859067484f8ebed5d3f8acc929d902af97"
+  },
+  {
+    "path": "Movies/Jimmy Roth Tape.mp4",
+    "bytes": 49517972,
+    "sha256": "ec9bef59d56272cbde78a557928457796491a3fbcffebf026b9d4cc1a932c993"
+  },
+  {
+    "path": "Movies/manager_VHS.mp4",
+    "bytes": 56778967,
+    "sha256": "f0421da97541058a4ed4f01a3e52d0c21db3010ad0c5bde9fb954a2eb129ca23"
+  },
+  {
+    "path": "Movies/Marcus Brickley Tape.mp4",
+    "bytes": 135184323,
+    "sha256": "0b86f3a24da13b28f49829a40465b171070d864c34ca5bc839e30e150467e589"
+  },
+  {
+    "path": "Movies/Mommy Commercial.mp4",
+    "bytes": 91995431,
+    "sha256": "ffc825f2df2223df6b26ba314c26cfcbdeaaa230d37821265cf6529dd9d47270"
+  },
+  {
+    "path": "Movies/Playtime_Title_Screen_Background.mp4",
+    "bytes": 24549737,
+    "sha256": "2a0b75cb01d745cd2b72ef2b20d0cc3bc94bf2c24679baae7af30734cfe228c4"
+  },
+  {
+    "path": "Movies/Rich VHS.mp4",
+    "bytes": 37417249,
+    "sha256": "abb0f1d39fe10eb2d8c9f8d7aeb1503820c7590c6960ff6b5b27a1a2f23f93a5"
+  },
+  {
+    "path": "Movies/Scientist VHS.mp4",
+    "bytes": 114764852,
+    "sha256": "7ca931cc7d28b649bbf6d197a380957a7ac1e93e6f2325b750283a428cc4ecd2"
+  }
+]

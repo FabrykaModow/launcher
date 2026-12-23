@@ -1,0 +1,152 @@
+use crate::{api::current_release, as_text, config, install, library};
+use anyhow::{ensure, Context, Result};
+use std::sync::atomic::{AtomicU8, Ordering};
+use tauri::Emitter;
+
+const IDLE: u8 = 0;
+const ACTIVE: u8 = 1;
+const CANCELLED: u8 = 2;
+const COMMITTING: u8 = 3;
+static PHASE: AtomicU8 = AtomicU8::new(IDLE);
+
+pub fn busy() -> bool {
+    PHASE.load(Ordering::Acquire) != IDLE
+}
+
+pub(crate) struct Job;
+impl Job {
+    pub(crate) fn begin() -> Result<Self, String> {
+        PHASE
+            .compare_exchange(IDLE, ACTIVE, Ordering::AcqRel, Ordering::Acquire)
+            .map_err(|_| "Trwa już inna operacja.")?;
+        Ok(Self)
+    }
+}
+
+impl Drop for Job {
+    fn drop(&mut self) {
+        PHASE.store(IDLE, Ordering::Release);
+    }
+}
+
+#[derive(serde::Deserialize, PartialEq, Copy, Clone)]
+#[serde(rename_all = "lowercase")]
+pub enum Mode {
+    Online,
+    Update,
+    Repair,
+    Remove,
+}
+
+#[tauri::command]
+pub fn cancel() {
+    let _ = PHASE.compare_exchange(ACTIVE, CANCELLED, Ordering::AcqRel, Ordering::Acquire);
+}
+
+fn checkpoint(percent: u64) -> Result<()> {
+    if percent >= 98 {
+        let _ = PHASE.compare_exchange(ACTIVE, COMMITTING, Ordering::AcqRel, Ordering::Acquire);
+    }
+    ensure!(
+        PHASE.load(Ordering::Acquire) != CANCELLED,
+        "Anulowano operację."
+    );
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn change(
+    app: tauri::AppHandle,
+    mode: Mode,
+    expected: String,
+    sha256: Option<String>,
+) -> Result<bool, String> {
+    let job = Job::begin()?;
+    let release = if mode == Mode::Remove {
+        None
+    } else {
+        Some(current_release(sha256.as_deref()).await.map_err(as_text)?)
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        let _job = job;
+        run_change(&app, mode, &expected, release).map_err(as_text)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn run_change(
+    app: &tauri::AppHandle,
+    mode: Mode,
+    expected: &str,
+    release: Option<install::Release>,
+) -> Result<bool> {
+    checkpoint(0)?;
+    let status = library::inspect(&config(app)?);
+    ensure!(
+        !expected.is_empty() && status.path == expected && status.state != "missing",
+        "Zmieniono folder gry. Sprawdź lokalizację rozdziału."
+    );
+    let root = install::locate(std::path::Path::new(&status.path))
+        .context("Nie znaleziono plików rozdziału 2.")?;
+    let report = |stage: &str, percent: u64| -> Result<()> {
+        checkpoint(percent)?;
+        if percent == 0 || percent >= 98 {
+            ensure!(
+                crate::presence::running_chapter() != Some(2),
+                "Rozdział 2 jest uruchomiony."
+            );
+        }
+        app.emit("progress", (stage, percent))?;
+        Ok(())
+    };
+    match mode {
+        Mode::Online | Mode::Update | Mode::Repair => {
+            let release = release.context("Brak wydania")?;
+            ensure!(
+                status.state
+                    == if mode == Mode::Online {
+                        "ready"
+                    } else {
+                        "installed"
+                    },
+                "Zmieniono stan instalacji."
+            );
+            if mode == Mode::Repair {
+                ensure!(
+                    status
+                        .installed_hash
+                        .is_some_and(|h| h.eq_ignore_ascii_case(&release.sha256)),
+                    "Najpierw zaktualizuj dubbing."
+                );
+                if install::matches_release(&root, &release, &report)? {
+                    return Ok(false);
+                }
+            }
+            install::install(&release, &root, &report, &|percent, stats| {
+                checkpoint(percent)?;
+                app.emit("progress", ("Pobieranie dubbingu", percent, stats))?;
+                Ok(())
+            })?;
+        }
+        Mode::Remove => install::restore(&root, &report)?,
+    }
+    Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn jobs_are_exclusive_and_commit_is_not_interruptible() {
+        let job = Job::begin().unwrap();
+        assert!(Job::begin().is_err());
+        cancel();
+        assert!(checkpoint(98).is_err());
+        drop(job);
+        let _next = Job::begin().unwrap();
+        checkpoint(98).unwrap();
+        cancel();
+        assert!(checkpoint(99).is_ok());
+    }
+}

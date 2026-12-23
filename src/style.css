@@ -1,0 +1,122 @@
+@import "tailwindcss" source(none);
+@source "./";
+@import "tw-animate-css";
+@import "./styles/window.css";
+@import "./styles/chapter.css";
+@import "./styles/panels.css";
+@import "./styles/startup.css";
+@custom-variant dark (&:is(.dark *));
+
+@font-face {
+  font-family: Manrope;
+  src: url("/fonts/manrope-latin-wght-normal.woff2");
+  font-weight: 200 800;
+}
+@font-face {
+  font-family: Manrope;
+  src: url("/fonts/manrope-latin-ext-wght-normal.woff2");
+  font-weight: 200 800;
+  unicode-range: U+0100-024F, U+1E00-1EFF;
+}
+@theme {
+  --color-background: #19191e;
+  --color-foreground: #fafafa;
+  --color-muted-foreground: #a5a5af;
+  --color-primary: #e92232;
+  --color-primary-foreground: #fff;
+  --color-secondary: #26262e;
+  --color-secondary-foreground: white;
+  --color-accent: #2f2f37;
+  --color-accent-foreground: white;
+  --color-border: #34343b;
+  --color-ring: #ff5963;
+  --color-input: #34343b;
+  --color-destructive: #fa414c;
+  --font-sans: Manrope, sans-serif;
+}
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  body {
+    margin: 0;
+    color: #f6f5f7;
+    background: #101014;
+    font:
+      600 14px/1.5 Manrope,
+      sans-serif;
+    user-select: none;
+    overflow: hidden;
+  }
+  button {
+    cursor: pointer;
+    transition:
+      background 0.16s,
+      color 0.16s;
+  }
+  button:focus-visible {
+    outline: 2px solid #ff5963;
+    outline-offset: 3px;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+  img {
+    pointer-events: none;
+  }
+}
+@keyframes pan {
+  from {
+    transform: translateX(-6.8%);
+  }
+  to {
+    transform: translateX(6.8%);
+  }
+}
+@keyframes scan {
+  from {
+    transform: translateX(-105%);
+  }
+  to {
+    transform: translateX(190%);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes settle {
+  from {
+    transform: scale(1.035);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,90 @@
+.splash {
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  background: #0d0d10;
+}
+.pan {
+  position: absolute;
+  z-index: -2;
+  width: 116%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  animation: pan 4s cubic-bezier(0.2, 0.52, 0.45, 1) both;
+}
+.splash::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, #13091055, #09091095 72%),
+    linear-gradient(transparent 50%, #08080be6);
+  z-index: -1;
+}
+.splashLogo {
+  width: 34%;
+  filter: drop-shadow(0 8px 26px #000b);
+  animation: reveal 0.65s ease-out both;
+}
+.splash [role="status"] {
+  position: absolute;
+  bottom: 10%;
+  text-align: center;
+  font-size: 13px;
+  color: #e7e5ea;
+  letter-spacing: 0.025em;
+}
+.track {
+  margin-top: 15px;
+  width: 192px;
+  height: 3px;
+  background: #ffffff26;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.track::after {
+  content: "";
+  display: block;
+  height: 100%;
+  width: 55%;
+  background: #ff3345;
+  animation: scan 1.15s ease-in-out infinite;
+}
+.retry {
+  margin-top: 16px;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 600;
+  background: #fafafa;
+  color: #15151a;
+  cursor: pointer;
+}
+.retry:hover {
+  background: #f9c5d6;
+}
+.progressTrack {
+  margin-inline: auto;
+  width: 260px;
+}
+.progressTrack::after {
+  display: none;
+}
+.progressTrack > div {
+  height: 100%;
+  background: #ff3345;
+  transition: width 0.15s;
+}
+.skipUpdate {
+  margin-left: 10px;
+  padding: 10px 16px;
+  border: 1px solid #ffffff36;
+  border-radius: 8px;
+  color: #fff;
+  background: #16161bbd;
+}
+.skipUpdate:hover {
+  background: #292932;
+}

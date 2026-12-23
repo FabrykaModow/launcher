@@ -1,0 +1,157 @@
+.app {
+  --pad: clamp(26px, 4.4vw, 64px);
+  display: grid;
+  height: 100dvh;
+  grid-template-rows: 66px minmax(0, 1fr) 58px;
+  background: #0b0b0f;
+  animation: fade 0.3s ease-out;
+}
+header,
+footer,
+nav,
+.windows,
+.meta,
+.meta span,
+.build,
+.dock,
+.signal,
+.chapter,
+.gameState,
+.toast,
+.folder,
+.row,
+.inlineError,
+.inventory > div {
+  display: flex;
+  align-items: center;
+}
+header,
+footer {
+  position: relative;
+  z-index: 2;
+  color: #c3c2cb;
+  font-size: 13px;
+  font-weight: 650;
+}
+header {
+  padding: 0 12px 0 29px;
+  background: #101014;
+  border-bottom: 1px solid #ffffff0f;
+}
+.brand {
+  height: 44px;
+  width: 109px;
+  object-fit: contain;
+}
+.divider,
+.windows:before {
+  width: 1px;
+  height: 20px;
+  background: #ffffff21;
+}
+.divider {
+  margin: 0 17px 0 25px;
+  pointer-events: none;
+}
+header button,
+footer button,
+.icon,
+.windows button,
+.panelLink,
+.statusText button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+header button,
+footer button,
+.icon,
+.windows button {
+  height: 36px;
+  border-radius: 8px;
+  padding: 0 12px;
+}
+header button:hover:not(:disabled),
+footer button:hover:not(:disabled),
+.icon:hover,
+.windows button:hover,
+.panelLink:hover,
+.chapter:hover {
+  color: white;
+  background: #ffffff0d;
+}
+header button svg,
+footer button svg {
+  width: 17px;
+  height: 17px;
+}
+.library {
+  color: #fafafa;
+  font-weight: 750;
+}
+.library svg:last-child {
+  width: 14px;
+  color: #acaab3;
+}
+nav {
+  margin-left: auto;
+  gap: 6px;
+}
+nav button:nth-child(2) svg {
+  width: 20px;
+  height: 20px;
+}
+nav .icon {
+  margin-left: 6px;
+}
+.icon,
+.windows button {
+  width: 36px;
+  padding: 0;
+}
+.windows {
+  gap: 3px;
+  color: #c8c7d0;
+}
+.windows:before {
+  content: "";
+  margin: 0 11px;
+}
+.windows button:last-child:hover {
+  background: #d72439;
+}
+.splash .windows {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+}
+.splash .windows:before {
+  display: none;
+}
+main {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 var(--pad) 14px;
+  overflow: hidden;
+}
+footer {
+  padding: 0 calc(var(--pad) - 10px) 7px;
+  gap: 10px;
+  color: #aaa9b5;
+}
+footer button {
+  padding: 0 10px;
+}
+.build {
+  margin-left: auto;
+  gap: 9px;
+  color: #93919d;
+  font-size: 12px;
+}
+.build .icon svg {
+  width: 15px;
+  height: 15px;
+}

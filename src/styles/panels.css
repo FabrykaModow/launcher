@@ -1,0 +1,197 @@
+.toast,
+.inlineError {
+  gap: 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.toast {
+  position: absolute;
+  right: var(--pad);
+  top: 18px;
+  max-width: min(420px, 80%);
+  max-height: 65%;
+  overflow: auto;
+  z-index: 4;
+  padding: 9px 10px 9px 17px;
+  border-radius: 12px;
+  background: #202027;
+  color: #f6f6fb;
+  border: 1px solid #ffffff22;
+  box-shadow: 0 10px 40px #0006;
+  animation: reveal 0.26s ease-out;
+}
+.toast > svg {
+  color: #6bdfaf;
+}
+.toast[role="alert"] > svg,
+.inlineError {
+  color: #ff9b9f;
+}
+.panel {
+  box-shadow: 0 28px 98px #000a;
+}
+[data-slot="dialog-overlay"] {
+  background: #06060bad;
+  backdrop-filter: blur(8px);
+}
+.panel .folder {
+  padding: 13px;
+}
+.folder p {
+  min-width: 0;
+  max-height: 60px;
+  overflow: auto;
+}
+.row {
+  gap: 10px;
+}
+.row button {
+  flex: 1;
+}
+.panel .row button {
+  font-size: 13px;
+}
+.panelLink,
+.chapter {
+  background: #ffffff06;
+  border: 1px solid #ffffff12;
+  padding: 14px 16px;
+  gap: 12px;
+  border-radius: 10px;
+  text-align: left;
+  font-weight: 700;
+}
+.panelLink svg:last-child {
+  margin-left: auto;
+}
+.chapters,
+.inventory {
+  display: grid;
+  gap: 8px;
+}
+.chapter {
+  width: 100%;
+  line-height: 1.4;
+}
+.chapter strong {
+  font-size: 15px;
+}
+.chapter small {
+  display: block;
+  font-size: 12px;
+  color: #aaa9b5;
+  font-weight: 550;
+  margin-top: 3px;
+}
+.chapter[aria-current] {
+  background: #f72d4110;
+  border-color: #ff45574a;
+}
+.chapter[aria-current] > svg {
+  color: #ff6771;
+}
+.gameState {
+  margin-left: auto;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b9b8c2;
+  white-space: nowrap;
+}
+.gameState:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.gameState[data-installed="true"] {
+  color: #79e3ae;
+}
+.inventory {
+  gap: 0;
+}
+.inventory > div {
+  padding: 7px 0;
+}
+.inventory > div + div {
+  border-top: 1px solid #ffffff0d;
+}
+.panel {
+  border-radius: 16px;
+  padding: 28px;
+  gap: 15px;
+  max-height: 92vh;
+  overflow: auto;
+}
+.presenceSwitch {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.presenceSwitch span {
+  background: #50505b;
+  border-radius: 12px;
+  width: 38px;
+  padding: 3px;
+  transition: background 160ms ease;
+}
+.presenceSwitch span::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  background: white;
+  border-radius: 50%;
+  transition: transform 160ms ease;
+}
+.presenceSwitch[aria-checked="true"] span {
+  background: #5865f2;
+}
+.presenceSwitch[aria-checked="true"] span::before {
+  transform: translateX(16px);
+}
+.panel h2 {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.panel p,
+.panel ol {
+  font-size: 14px;
+  color: #c0c0c8;
+  font-weight: 500;
+  line-height: 1.65;
+}
+.panel ol {
+  list-style: decimal;
+  padding-left: 22px;
+}
+.panel li + li {
+  margin-top: 10px;
+}
+.panel button[data-slot="button"] {
+  min-height: 44px;
+  font-weight: 750;
+}
+.folder {
+  padding: 14px;
+  background: #101014;
+  border: 1px solid #ffffff14;
+  border-radius: 9px;
+  gap: 12px;
+}
+.folder div {
+  flex: 1;
+  min-width: 0;
+}
+.folder p {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
