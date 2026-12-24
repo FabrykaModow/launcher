@@ -2,19 +2,22 @@ import type { Release } from "./catalog"
 import { invoke, isTauri } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
 
-export type Status = {
-  chapters?: boolean[]
-  path: string
+type Installation = {
   state: "missing" | "ready" | "installed" | "manual" | "recovery"
-  steam: boolean
-  running?: number | null
   installed_version?: string | null
   installed_hash?: string | null
+}
+export type Status = {
+  path: string
+  chapters?: boolean[]
+  steam: boolean
+  running?: number | null
+  installations?: Installation[]
 }
 export type Mode = "online" | "update" | "repair" | "remove"
 type Transfer = { download: number; write: number; seconds: number; remaining: number }
 export type Task = { stage: string; percent: number; transfer?: Transfer }
-export const missing: Status = { path: "", state: "missing", steam: false }
+export const missing: Status = { path: "", steam: false }
 export const native = isTauri()
 export async function setPresence(enabled: boolean) {
   if (native) await invoke<void>("set_presence", { enabled })
@@ -52,6 +55,6 @@ export function subscribe(update: (task: Task) => void, busy: () => void) {
     void off.then((list) => list.forEach((stop) => stop()))
   }
 }
-export const change = (mode: Mode, expected: string, sha256?: string) =>
-  invoke<boolean>("change", { mode, expected, sha256 })
+export const change = (mode: Mode, expected: string, chapter: number, sha256?: string) =>
+  invoke<boolean>("change", { mode, expected, chapter, sha256 })
 export const cancel = () => invoke<void>("cancel")

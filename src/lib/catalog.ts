@@ -59,7 +59,7 @@ function release(value: unknown): Release {
         Number.isSafeInteger(file.bytes) &&
         file.bytes >= 0 &&
         typeof file.path === "string" &&
-        /^(Movies\/[\w .-]+\.mp4|Paks\/[\w .-]+_P\.pak)$/.test(file.path),
+        /^(Movies\/[\w ().-]+\.mp4|Paks\/[\w .-]+_[Pp]\.pak)$/.test(file.path),
     )
     requireValid(!seen.has(file.path.toLowerCase()))
     unpacked += file.bytes
@@ -90,7 +90,7 @@ export function catalog(data: unknown): Catalog {
         Object.prototype.hasOwnProperty.call(labels, mod.status),
     )
     const label = labels[mod.status as keyof typeof labels]
-    requireValid(mod.status !== "available" || entry.id === 2)
+    requireValid(mod.status !== "available" || entry.id === 1 || entry.id === 2)
     chapters.push({
       ...entry,
       title: name(mod.title),

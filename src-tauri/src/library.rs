@@ -1,4 +1,4 @@
-use crate::install::{locate, state};
+use crate::install::{locate, locate_chapter, state};
 use anyhow::{Context, Result};
 use serde::Serialize;
 use std::{
@@ -17,9 +17,14 @@ pub const CHAPTER_DIRS: [&str; 3] = [
 pub struct Status {
     pub chapters: [bool; 3],
     pub path: String,
-    pub state: &'static str,
+    pub installations: [Installation; 3],
     pub steam: bool,
     pub running: Option<u8>,
+}
+
+#[derive(Serialize)]
+pub struct Installation {
+    pub state: &'static str,
     pub installed_version: Option<String>,
     pub installed_hash: Option<String>,
 }
@@ -79,22 +84,31 @@ pub fn inspect(config: &Path) -> Status {
         .and_then(game_root)
         .or_else(|| steam.iter().find(|p| locate(p).is_some()).cloned())
         .or_else(|| steam.first().cloned());
-    let content = root.as_deref().and_then(locate);
+    let contents = [1, 2, 3].map(|chapter| {
+        root.as_deref()
+            .and_then(|path| locate_chapter(path, chapter))
+    });
     let mut chapters =
         CHAPTER_DIRS.map(|folder| root.as_ref().is_some_and(|p| p.join(folder).is_dir()));
-    chapters[1] = content.is_some();
-    let info = content.as_deref().and_then(crate::install::installed_info);
+    chapters[0] = contents[0].is_some();
+    chapters[1] = contents[1].is_some();
+    let installations = contents.map(|content| {
+        let info = content.as_deref().and_then(crate::install::installed_info);
+        Installation {
+            state: content.as_deref().map(state).unwrap_or("missing"),
+            installed_version: info.as_ref().map(|i| i.1.clone()),
+            installed_hash: info.map(|i| i.0),
+        }
+    });
     Status {
         chapters,
         path: root
             .as_ref()
             .map(|p| p.display().to_string())
             .unwrap_or_default(),
-        state: content.as_deref().map(state).unwrap_or("missing"),
+        installations,
         steam: !steam.is_empty(),
         running: crate::presence::running_chapter(),
-        installed_version: info.as_ref().map(|i| i.1.clone()),
-        installed_hash: info.map(|i| i.0),
     }
 }
 
@@ -116,7 +130,10 @@ mod tests {
     fn detect_local_chapter() {
         let dir = tempfile::tempdir().unwrap();
         let game = super::inspect(&dir.path().join("chapter2.json"));
-        println!("{} {:?} {}", game.path, game.chapters, game.state);
+        println!(
+            "{} {:?} {}",
+            game.path, game.chapters, game.installations[1].state
+        );
         assert!(game.chapters[1]);
     }
 }

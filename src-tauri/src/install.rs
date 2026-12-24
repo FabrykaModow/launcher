@@ -63,7 +63,7 @@ impl Release {
                 .context("Nieprawidłowa ścieżka")?;
             let stem = name.split('.').next().unwrap_or("").trim().to_uppercase();
             ensure!(
-                ((folder == "Paks" && name.ends_with("_P.pak"))
+                ((folder == "Paks" && name.to_ascii_lowercase().ends_with("_p.pak"))
                     || (folder == "Movies" && name.ends_with(".mp4")))
                     && name.len() <= 200
                     && !stem.is_empty()
@@ -73,7 +73,7 @@ impl Release {
                         && stem.as_bytes()[3].is_ascii_digit())
                     && name
                         .bytes()
-                        .all(|c| c.is_ascii_alphanumeric() || b"_ .-".contains(&c))
+                        .all(|c| c.is_ascii_alphanumeric() || b"_ .-()".contains(&c))
                     && seen.insert(entry.path.to_ascii_lowercase())
                     && valid_hash(&entry.sha256),
                 "Nieprawidłowy plik wydania."
@@ -107,6 +107,10 @@ fn safe_path(path: &Path) -> Result<bool> {
 }
 
 pub fn locate(start: &Path) -> Option<PathBuf> {
+    locate_chapter_one(start).or_else(|| locate_chapter_two(start))
+}
+
+fn locate_chapter_two(start: &Path) -> Option<PathBuf> {
     for sub in [
         "Playtime_Prototype4/Playtime_Prototype4/Content",
         "Playtime_Prototype4/Content",
@@ -139,15 +143,49 @@ pub fn locate(start: &Path) -> Option<PathBuf> {
     None
 }
 
+fn locate_chapter_one(start: &Path) -> Option<PathBuf> {
+    [
+        start.join("WindowsNoEditor/Poppy_Playtime/Content"),
+        start.to_owned(),
+    ]
+    .into_iter()
+    .find(|root| {
+        root.ends_with("WindowsNoEditor/Poppy_Playtime/Content")
+            && root.join("Paks/pakchunk0-WindowsNoEditor.pak").is_file()
+            && root.join("Movies").is_dir()
+    })
+}
+
+pub fn locate_chapter(start: &Path, chapter: u8) -> Option<PathBuf> {
+    match chapter {
+        1 => locate_chapter_one(start),
+        2 => locate_chapter_two(start),
+        _ => None,
+    }
+}
+
+fn is_chapter_one(root: &Path) -> bool {
+    root.ends_with("WindowsNoEditor/Poppy_Playtime/Content")
+}
+
 fn backup(root: &Path) -> PathBuf {
-    root.parent().unwrap().join(BACKUP)
+    root.parent().unwrap().join(if is_chapter_one(root) {
+        ".fabryka-modow-ch1"
+    } else {
+        BACKUP
+    })
 }
 
 fn validate(root: &Path) -> Result<()> {
     ensure!(
         locate(root).as_deref() == Some(root),
-        "Nie znaleziono plików drugiego rozdziału."
+        "Nie znaleziono plików rozdziału."
     );
+    if is_chapter_one(root) {
+        for dir in root.ancestors().skip(1).take(2) {
+            safe_path(dir)?;
+        }
+    }
     for dir in [
         root.to_owned(),
         root.join("Paks"),
@@ -186,10 +224,15 @@ pub fn state(root: &Path) -> &'static str {
         "installed"
     } else if dir.exists() {
         "recovery"
-    } else if entries()
-        .iter()
-        .any(|e| e.path.starts_with("Paks/") && root.join(&e.path).exists())
-    {
+    } else if if is_chapter_one(root) {
+        ["OpowiescPoppilijna_P.pak", "SwiateczneCzapeczki_p.pak"]
+            .iter()
+            .any(|name| root.join("Paks").join(name).exists())
+    } else {
+        entries()
+            .iter()
+            .any(|e| e.path.starts_with("Paks/") && root.join(&e.path).exists())
+    } {
         "manual"
     } else {
         "ready"
@@ -481,7 +524,11 @@ fn install_from<R: Read>(
 }
 
 fn previous(root: &Path) -> PathBuf {
-    root.with_file_name(".fm-previous-ch2")
+    root.with_file_name(if is_chapter_one(root) {
+        ".fm-previous-ch1"
+    } else {
+        ".fm-previous-ch2"
+    })
 }
 
 fn read_plan(dir: &Path) -> Result<(Vec<bool>, Vec<Entry>)> {
@@ -765,6 +812,40 @@ mod tests {
         assert_eq!(fs::read(movie)?, b"original");
         Ok(())
     }
+    #[test]
+    #[ignore = "requires Chapter 1 Christmas release ZIP and catalog"]
+    fn chapter_one_christmas_round_trip() -> Result<()> {
+        let zip = std::env::var("FM_TEST_CHRISTMAS_ARCHIVE")?;
+        let catalog: serde_json::Value =
+            serde_json::from_slice(&fs::read(std::env::var("FM_TEST_CATALOG")?)?)?;
+        let release: Release =
+            serde_json::from_value(catalog["games"][0]["mods"][0]["release"].clone())?;
+        let (sandbox, chapter_two) = game();
+        let chapter_one = sandbox
+            .path()
+            .join("WindowsNoEditor/Poppy_Playtime/Content");
+        fs::create_dir_all(chapter_one.join("Paks"))?;
+        fs::create_dir_all(chapter_one.join("Movies"))?;
+        fs::write(
+            chapter_one.join("Paks/pakchunk0-WindowsNoEditor.pak"),
+            b"original pak",
+        )?;
+        let movie = chapter_one.join("Movies/Intro.mp4");
+        fs::write(&movie, b"original movie")?;
+        assert_eq!(locate_chapter(sandbox.path(), 1), Some(chapter_one.clone()));
+        assert_eq!(locate_chapter(sandbox.path(), 2), Some(chapter_two.clone()));
+        let report = |_: &str, _: u64| Ok(());
+        install_from(&release, &chapter_one, &report, &|_, _| Ok(()), |_| {
+            Ok((File::open(&zip)?, false))
+        })?;
+        assert!(matches_release(&chapter_one, &release, &report)?);
+        assert_eq!(state(&chapter_two), "ready");
+        restore(&chapter_one, &report)?;
+        assert_eq!(fs::read(movie)?, b"original movie");
+        assert_eq!(state(&chapter_one), "ready");
+        Ok(())
+    }
+
     fn fixture() -> Release {
         Release {
             url: "https://r2.retii.dev/test.zip".into(),

@@ -82,8 +82,7 @@ function Folder({ ui }: { ui: Launcher }) {
           </div>
           {!detected && (
             <p>
-              Zainstaluj rozdział 2 w Steam lub wskaż folder Poppy Playtime zawierający
-              Playtime_Prototype4.
+              Zainstaluj wybrany rozdział w Steam lub wskaż folder Poppy Playtime.
             </p>
           )}
           <div className="row">
@@ -164,10 +163,10 @@ function Content({ ui, version }: { ui: Launcher; version: string }) {
           <DialogTitle>Pomoc</DialogTitle>
           <DialogDescription>Jak zainstalować polski dubbing?</DialogDescription>
           <ol>
-            <li>Zainstaluj rozdział 2 na Steam i zamknij grę.</li>
+            <li>Zainstaluj wybrany rozdział na Steam.</li>
             <li>Jeśli launcher nie wykryje gry, wskaż folder Poppy Playtime.</li>
             <li>Wybierz „Zainstaluj” i potwierdź pobranie dubbingu.</li>
-            <li>Uruchom grę i wybierz rozdział 2.</li>
+            <li>Uruchom grę i wybierz rozdział.</li>
           </ol>
           <Button variant="outline" onClick={() => visit("forum")}>
             <MessagesSquare />
@@ -213,7 +212,7 @@ function Content({ ui, version }: { ui: Launcher; version: string }) {
           <DialogDescription>
             {game.state === "recovery"
               ? "Launcher dokończy odzyskiwanie plików po przerwanej operacji."
-              : "Launcher przywróci oryginalne pliki rozdziału 2 z kopii zapasowej. Zapisy gry pozostaną bez zmian."}
+              : "Launcher przywróci oryginalne pliki rozdziału z kopii zapasowej. Zapisy gry pozostaną bez zmian."}
           </DialogDescription>
           <Button disabled={ui.loading || ui.running} onClick={() => run("remove")}>
             {game.state === "recovery" ? "Odzyskaj pliki" : "Przywróć oryginalne pliki"}

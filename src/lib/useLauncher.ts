@@ -20,7 +20,7 @@ const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e))
 export function useLauncher(library: Catalog) {
   const [chapter, setChapter] = useState(library.chapters.find((c) => c.id === 2) ?? library.chapters[0])
   const [panel, setPanel] = useState<Panel>(null)
-  const [game, setGame] = useState(missing)
+  const [status, setGame] = useState(missing)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
@@ -29,11 +29,12 @@ export function useLauncher(library: Catalog) {
   const [sharing, setSharing] = useState(() => localStorage.getItem("discordPresence") !== "false")
   const reading = useRef(false)
   const busy = useRef(false)
-  const release = library.chapters.find((c) => c.id === 2)?.release
-  const detected = game.state !== "missing" && !!game.chapters?.[1]
+  const game = { ...status, ...(status.installations?.[chapter.id - 1] ?? { state: "missing" as const }) }
+  const release = chapter.release
+  const detected = game.state !== "missing" && !!game.chapters?.[chapter.id - 1]
   const installed = game.state === "installed" || game.state === "manual"
-  const running = game.running === 2
-  const attempted = useRef("")
+  const running = game.running === chapter.id
+  const attempted = useRef(new Set<string>())
   const hasUpdate = !!(
     release &&
     game.state === "installed" &&
@@ -41,7 +42,7 @@ export function useLauncher(library: Catalog) {
     game.installed_hash.toLowerCase() !== release.sha256.toLowerCase()
   )
   const canInstall =
-    !running && chapter.id === 2 && !!release && detected && game.state === "ready" && !loading && !task
+    !running && !!release && detected && game.state === "ready" && !loading && !task
 
   function show(next: Panel) {
     setError("")
@@ -128,7 +129,7 @@ export function useLauncher(library: Catalog) {
     )
       return
     const parts = (version: string) =>
-      /^v?\d+(?:\.\d+)*$/i.test(version) ? version.replace(/^v/i, "").split(".").map(Number) : []
+      /^v?\d+(?:\.\d+)*x?$/i.test(version) ? version.replace(/^v|x$/gi, "").split(".").map(Number) : []
     const next = parts(release.version),
       current = parts(game.installed_version)
     if (!next.length || !current.length) return
@@ -136,7 +137,7 @@ export function useLauncher(library: Catalog) {
       { length: Math.max(next.length, current.length) },
       (_, i) => (next[i] ?? 0) - (current[i] ?? 0),
     ).find((n) => n !== 0)
-    if (diff && diff > 0 && attempted.current !== game.path + release.sha256) void run("update")
+    if (diff && diff > 0 && !attempted.current.has(game.path + release.sha256)) void run("update")
   }, [hasUpdate, running, loading, task, panel, game.path, game.installed_version, release, detected])
   async function run(mode: Mode) {
     if (!game.path || busy.current || reading.current) return
@@ -145,14 +146,14 @@ export function useLauncher(library: Catalog) {
     if (mode === "online" && !canInstall) return
     if (mode === "repair" || mode === "update") {
       if (!release || game.state !== "installed" || !detected) return
-      if (mode === "update") attempted.current = game.path + release.sha256
+      if (mode === "update") attempted.current.add(game.path + release.sha256)
     }
     busy.current = true
     show(null)
     setStopping(false)
     setTask({ stage: "Przygotowanie…", percent: 0 })
     try {
-      if (await change(mode, game.path, release?.sha256)) {
+      if (await change(mode, game.path, chapter.id, release?.sha256)) {
         setError("")
         setNotice(
           mode === "remove"

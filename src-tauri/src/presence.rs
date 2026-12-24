@@ -76,6 +76,14 @@ fn process_chapter(pid: u32) -> Option<u8> {
 
 #[tauri::command]
 pub fn running_chapter() -> Option<u8> {
+    find_running_chapter(None)
+}
+
+pub fn chapter_running(chapter: u8) -> bool {
+    find_running_chapter(Some(chapter)).is_some()
+}
+
+fn find_running_chapter(expected: Option<u8>) -> Option<u8> {
     let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
     if snapshot == INVALID_HANDLE_VALUE {
         return None;
@@ -103,7 +111,9 @@ pub fn running_chapter() -> Option<u8> {
             )
         {
             if let Some(chapter) = process_chapter(entry.th32ProcessID) {
-                return Some(chapter);
+                if expected.is_none_or(|number| chapter == number) {
+                    return Some(chapter);
+                }
             }
         }
         more = unsafe { Process32NextW(snapshot.as_raw_handle(), &mut entry) };

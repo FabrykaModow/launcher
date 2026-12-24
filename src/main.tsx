@@ -60,7 +60,7 @@ function Startup() {
     async function start() {
       const load = Promise.all([
         checkVersion(),
-        request("launcher_data", "getlauncherdata").then(catalog),
+        request("launcher_data", "getlauncherdata?chapters=1,2").then(catalog),
         delay(2100),
       ])
       const result = await Promise.race([load, delay(4000)])

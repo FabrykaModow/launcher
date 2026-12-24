@@ -59,17 +59,25 @@ pub async fn change(
     app: tauri::AppHandle,
     mode: Mode,
     expected: String,
+    chapter: u8,
     sha256: Option<String>,
 ) -> Result<bool, String> {
+    if !matches!(chapter, 1 | 2) {
+        return Err("Nieobsługiwany rozdział.".into());
+    }
     let job = Job::begin()?;
     let release = if mode == Mode::Remove {
         None
     } else {
-        Some(current_release(sha256.as_deref()).await.map_err(as_text)?)
+        Some(
+            current_release(chapter, sha256.as_deref())
+                .await
+                .map_err(as_text)?,
+        )
     };
     tauri::async_runtime::spawn_blocking(move || {
         let _job = job;
-        run_change(&app, mode, &expected, release).map_err(as_text)
+        run_change(&app, mode, &expected, chapter, release).map_err(as_text)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -79,22 +87,25 @@ fn run_change(
     app: &tauri::AppHandle,
     mode: Mode,
     expected: &str,
+    chapter: u8,
     release: Option<install::Release>,
 ) -> Result<bool> {
     checkpoint(0)?;
     let status = library::inspect(&config(app)?);
     ensure!(
-        !expected.is_empty() && status.path == expected && status.state != "missing",
+        !expected.is_empty() && status.path == expected,
         "Zmieniono folder gry. Sprawdź lokalizację rozdziału."
     );
-    let root = install::locate(std::path::Path::new(&status.path))
-        .context("Nie znaleziono plików rozdziału 2.")?;
+    let root = install::locate_chapter(std::path::Path::new(&status.path), chapter)
+        .context("Nie znaleziono plików rozdziału.")?;
+    let installation = &status.installations[usize::from(chapter - 1)];
     let report = |stage: &str, percent: u64| -> Result<()> {
         checkpoint(percent)?;
         if percent == 0 || percent >= 98 {
             ensure!(
-                crate::presence::running_chapter() != Some(2),
-                "Rozdział 2 jest uruchomiony."
+                !crate::presence::chapter_running(chapter),
+                "Rozdział {} jest uruchomiony.",
+                chapter
             );
         }
         app.emit("progress", (stage, percent))?;
@@ -104,7 +115,7 @@ fn run_change(
         Mode::Online | Mode::Update | Mode::Repair => {
             let release = release.context("Brak wydania")?;
             ensure!(
-                status.state
+                installation.state
                     == if mode == Mode::Online {
                         "ready"
                     } else {
@@ -114,8 +125,9 @@ fn run_change(
             );
             if mode == Mode::Repair {
                 ensure!(
-                    status
+                    installation
                         .installed_hash
+                        .as_deref()
                         .is_some_and(|h| h.eq_ignore_ascii_case(&release.sha256)),
                     "Najpierw zaktualizuj dubbing."
                 );

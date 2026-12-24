@@ -68,14 +68,14 @@ function controls(ui: Launcher) {
       icon: <Play />,
       positive: true,
       title: chapter.title,
-      body: hasUpdate && chapter.id === 2 ? "Aktualizacja dostępna po zakończeniu gry." : "Sesja w toku",
+      body: hasUpdate ? "Aktualizacja dostępna po zakończeniu gry." : "Sesja w toku",
       action: (
         <Button className="cta" disabled>
           Gra uruchomiona
         </Button>
       ),
     }
-  if (chapter.id === 2 && game.state === "recovery")
+  if (game.state === "recovery")
     return {
       icon: <RotateCcw />,
       title: "Przerwana instalacja",
@@ -87,7 +87,7 @@ function controls(ui: Launcher) {
         </Button>
       ),
     }
-  if (chapter.id === 2 && installed)
+  if (installed)
     return {
       icon: <CircleCheck />,
       positive: true,
@@ -147,7 +147,7 @@ function controls(ui: Launcher) {
     return {
       icon: <FolderSearch />,
       missing: true,
-      title: "Nie wykryto rozdziału 2",
+      title: "Nie wykryto rozdziału " + chapter.id,
       body: (
         <>
           <button onClick={() => visit("library")}>
@@ -169,7 +169,7 @@ function controls(ui: Launcher) {
   return {
     icon: <CircleCheck />,
     positive: true,
-    title: "Wykryto rozdział 2",
+    title: "Wykryto rozdział " + chapter.id,
     body: "Polski dubbing jest gotowy do pobrania.",
     action: (
       <Button className="cta" disabled={!canInstall} onClick={() => show("setup")}>
