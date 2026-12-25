@@ -1,6 +1,6 @@
 {
   "productName": "Fabryka Modów",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "identifier": "pl.fabrykamodow.launcher",
   "build": {
     "beforeDevCommand": "npm run dev",

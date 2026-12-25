@@ -39,20 +39,28 @@ impl Presence {
 }
 
 fn chapter_for_path(path: &Path) -> Option<u8> {
-    path.ancestors().find_map(|dir| {
-        let parent = dir.parent()?.file_name()?;
-        if !parent.eq_ignore_ascii_case("Poppy Playtime") {
-            return None;
-        }
+    let mut chapter = None;
+    for dir in path.ancestors().skip(1) {
         let folder = dir.file_name()?;
-        if folder.eq_ignore_ascii_case("Playtime4_Prototype") {
-            return Some(2);
+        if folder.eq_ignore_ascii_case("Poppy Playtime") {
+            return chapter;
         }
-        crate::library::CHAPTER_DIRS
-            .iter()
-            .position(|name| folder.eq_ignore_ascii_case(name))
-            .map(|i| i as u8 + 1)
-    })
+        if chapter.is_none() {
+            chapter = if folder.eq_ignore_ascii_case("Playtime4_Prototype")
+                || folder.eq_ignore_ascii_case("ch2_pro")
+            {
+                Some(2)
+            } else if folder.eq_ignore_ascii_case("Poppy_Playtime") {
+                Some(1)
+            } else {
+                crate::library::CHAPTER_DIRS
+                    .iter()
+                    .position(|name| folder.eq_ignore_ascii_case(name))
+                    .map(|i| i as u8 + 1)
+            };
+        }
+    }
+    None
 }
 
 fn process_chapter(pid: u32) -> Option<u8> {
@@ -194,6 +202,8 @@ mod tests {
     fn only_detects_game_chapters() {
         for (dir, number) in [
             ("WindowsNoEditor", 1),
+            (r"WindowsNoEditor\Playtime_Prototype4", 2),
+            (r"custom\nested\Poppy_Playtime", 1),
             ("Playtime4_Prototype", 2),
             ("Playtime_Prototype4", 2),
             ("PoppyPlaytime_Chapter3", 3),

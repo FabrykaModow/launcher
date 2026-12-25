@@ -106,66 +106,89 @@ fn safe_path(path: &Path) -> Result<bool> {
     }
 }
 
-pub fn locate(start: &Path) -> Option<PathBuf> {
-    locate_chapter_one(start).or_else(|| locate_chapter_two(start))
+fn is_chapter_one(root: &Path) -> bool {
+    root.parent()
+        .and_then(Path::file_name)
+        .is_some_and(|name| name.eq_ignore_ascii_case("Poppy_Playtime"))
 }
 
-fn locate_chapter_two(start: &Path) -> Option<PathBuf> {
-    for sub in [
-        "Playtime_Prototype4/Playtime_Prototype4/Content",
-        "Playtime_Prototype4/Content",
-        "Playtime4_Prototype/ch2_pro/Content",
-        "Playtime4_Prototype/Content",
-        "",
-    ] {
-        let root = start.join(sub);
-        if root.file_name()?.to_str()?.eq_ignore_ascii_case("Content")
-            && ["ch2_pro", "Playtime4_Prototype", "Playtime_Prototype4"]
-                .iter()
-                .any(|name| {
-                    root.parent()
-                        .and_then(Path::file_name)
-                        .is_some_and(|n| n.eq_ignore_ascii_case(name))
-                })
-            && [
+fn content_chapter(root: &Path) -> Option<u8> {
+    if !root.file_name()?.eq_ignore_ascii_case("Content") {
+        return None;
+    }
+    let project = root.parent()?.file_name()?;
+    let (chapter, markers): (u8, &[&str]) = if is_chapter_one(root) {
+        (
+            1,
+            &[
+                "pakchunk0-WindowsNoEditor.pak",
+                "Poppy_Playtime-WindowsNoEditor.pak",
+                "Poppy_Playtime-Windows.pak",
+            ],
+        )
+    } else if ["ch2_pro", "Playtime4_Prototype", "Playtime_Prototype4"]
+        .iter()
+        .any(|name| project.eq_ignore_ascii_case(name))
+    {
+        (
+            2,
+            &[
                 "Playtime_Prototype4-WindowsNoEditor.pak",
                 "ch2_pro-Windows.pak",
                 "Playtime4_Prototype-Windows.pak",
                 "pakchunk0-Windows.pak",
-            ]
-            .iter()
-            .any(|name| root.join("Paks").join(name).is_file())
-            && root.join("Movies").is_dir()
-        {
-            return Some(root);
-        }
+                "Playtime_Prototype4-Windows.pak",
+                "Playtime4_Prototype-WindowsNoEditor.pak",
+                "pakchunk0-WindowsNoEditor.pak",
+            ],
+        )
+    } else {
+        return None;
+    };
+    let paks = root.join("Paks");
+    let movies = root.join("Movies");
+    if !safe_path(&paks).ok()? || !safe_path(&movies).ok()? || !movies.is_dir() {
+        return None;
     }
-    None
+    markers
+        .iter()
+        .any(|name| paks.join(name).is_file())
+        .then_some(chapter)
 }
 
-fn locate_chapter_one(start: &Path) -> Option<PathBuf> {
-    [
-        start.join("WindowsNoEditor/Poppy_Playtime/Content"),
-        start.to_owned(),
-    ]
-    .into_iter()
-    .find(|root| {
-        root.ends_with("WindowsNoEditor/Poppy_Playtime/Content")
-            && root.join("Paks/pakchunk0-WindowsNoEditor.pak").is_file()
-            && root.join("Movies").is_dir()
-    })
+pub fn scan(start: &Path) -> [Option<PathBuf>; 3] {
+    use std::collections::VecDeque;
+    let mut found = [None, None, None];
+    let mut pending = VecDeque::from([start.to_owned()]);
+    while let Some(dir) = pending.pop_front() {
+        if let Some(chapter) = content_chapter(&dir) {
+            found[usize::from(chapter - 1)].get_or_insert(dir);
+            if found[0].is_some() && found[1].is_some() {
+                break;
+            }
+            continue;
+        }
+        let Ok(entries) = fs::read_dir(&dir) else {
+            continue;
+        };
+        let mut children = entries
+            .flatten()
+            .filter_map(|entry| {
+                let metadata = entry.metadata().ok()?;
+                (metadata.is_dir() && metadata.file_attributes() & 0x400 == 0).then(|| entry.path())
+            })
+            .collect::<Vec<_>>();
+        children.sort();
+        pending.extend(children);
+    }
+    found
 }
 
 pub fn locate_chapter(start: &Path, chapter: u8) -> Option<PathBuf> {
     match chapter {
-        1 => locate_chapter_one(start),
-        2 => locate_chapter_two(start),
+        1 | 2 => scan(start)[usize::from(chapter - 1)].take(),
         _ => None,
     }
-}
-
-fn is_chapter_one(root: &Path) -> bool {
-    root.ends_with("WindowsNoEditor/Poppy_Playtime/Content")
 }
 
 fn backup(root: &Path) -> PathBuf {
@@ -178,7 +201,7 @@ fn backup(root: &Path) -> PathBuf {
 
 fn validate(root: &Path) -> Result<()> {
     ensure!(
-        locate(root).as_deref() == Some(root),
+        content_chapter(root).is_some(),
         "Nie znaleziono plików rozdziału."
     );
     if is_chapter_one(root) {
@@ -872,6 +895,25 @@ mod tests {
     }
 
     #[test]
+    fn nested_chapters() {
+        let sandbox = tempfile::tempdir().unwrap();
+        let base = sandbox.path().join("Poppy Playtime");
+        let one = base.join("extra/archives/pc/Poppy_Playtime/Content");
+        let two = base.join("WindowsNoEditor/Playtime_Prototype4/Content");
+        let other = base.join("Launcher/Content");
+        for dir in [&one, &two, &other] {
+            fs::create_dir_all(dir.join("Paks")).unwrap();
+            fs::create_dir_all(dir.join("Movies")).unwrap();
+            fs::write(dir.join("Paks/pakchunk0-WindowsNoEditor.pak"), b"game").unwrap();
+        }
+        assert_eq!(scan(&base), [Some(one.clone()), Some(two.clone()), None]);
+        assert_eq!(locate_chapter(&base, 2), Some(two.clone()));
+        assert!(content_chapter(&other).is_none());
+        fs::remove_dir(two.join("Movies")).unwrap();
+        assert_eq!(scan(&base), [Some(one), None, None]);
+    }
+
+    #[test]
     fn steam_chapter_two() {
         let sandbox = tempfile::tempdir().unwrap();
         let content = sandbox
@@ -879,21 +921,21 @@ mod tests {
             .join("Playtime_Prototype4/Playtime_Prototype4/Content");
         fs::create_dir_all(content.join("Movies")).unwrap();
         fs::create_dir_all(content.join("Paks")).unwrap();
-        assert!(locate(sandbox.path()).is_none());
+        assert!(locate_chapter(sandbox.path(), 2).is_none());
         fs::write(
             content.join("Paks/Playtime_Prototype4-WindowsNoEditor.pak"),
             b"game",
         )
         .unwrap();
-        assert_eq!(locate(sandbox.path()).as_ref(), Some(&content));
+        assert_eq!(locate_chapter(sandbox.path(), 2).as_ref(), Some(&content));
         validate(&content).unwrap();
     }
     #[test]
     fn paths_and_bad_archive() {
         let (sandbox, content) = game();
-        assert_eq!(locate(sandbox.path()), Some(content.clone()));
-        assert_eq!(locate(&content), Some(content.clone()));
-        assert!(locate(&sandbox.path().join("WindowsNoEditor")).is_none());
+        assert_eq!(locate_chapter(sandbox.path(), 2), Some(content.clone()));
+        assert_eq!(locate_chapter(&content, 2), Some(content.clone()));
+        assert!(locate_chapter(&sandbox.path().join("WindowsNoEditor"), 2).is_none());
         let zip = sandbox.path().join("wrong.zip");
         fs::write(&zip, b"wrong").unwrap();
         assert!(install_from(

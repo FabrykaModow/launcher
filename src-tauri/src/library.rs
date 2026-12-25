@@ -1,4 +1,4 @@
-use crate::install::{locate, locate_chapter, state};
+use crate::install::{scan, state};
 use anyhow::{Context, Result};
 use serde::Serialize;
 use std::{
@@ -79,15 +79,23 @@ pub fn inspect(config: &Path) -> Status {
     let saved = fs::read(config)
         .ok()
         .and_then(|b| serde_json::from_slice::<PathBuf>(&b).ok());
-    let root = saved
+    let (root, contents) = saved
         .as_deref()
         .and_then(game_root)
-        .or_else(|| steam.iter().find(|p| locate(p).is_some()).cloned())
-        .or_else(|| steam.first().cloned());
-    let contents = [1, 2, 3].map(|chapter| {
-        root.as_deref()
-            .and_then(|path| locate_chapter(path, chapter))
-    });
+        .map(|path| {
+            let contents = scan(&path);
+            (Some(path), contents)
+        })
+        .or_else(|| {
+            steam.iter().find_map(|path| {
+                let contents = scan(path);
+                contents
+                    .iter()
+                    .any(Option::is_some)
+                    .then(|| (Some(path.clone()), contents))
+            })
+        })
+        .unwrap_or_else(|| (steam.first().cloned(), [None, None, None]));
     let mut chapters =
         CHAPTER_DIRS.map(|folder| root.as_ref().is_some_and(|p| p.join(folder).is_dir()));
     chapters[0] = contents[0].is_some();
