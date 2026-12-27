@@ -2,6 +2,7 @@ import {
   ChevronDown,
   CircleHelp,
   FolderOpen,
+  Download,
   Layers,
   MessagesSquare,
   RefreshCw,
@@ -24,20 +25,29 @@ export function Header({ ui }: { ui: Launcher }) {
     <header data-tauri-drag-region="">
       <img className="brand" src="/art/fabryka.webp" alt="Fabryka Modów" />
       <span className="divider" />
-      <button className="library" disabled={!!task} onClick={() => show("library")}>
+      <button className="library" onClick={() => show("library")}>
         <Layers />
         Biblioteka
         <ChevronDown />
       </button>
       <nav>
-        <button onClick={() => visit("forum")}>
-          <MessagesSquare />
-          Forum
+        <button className="downloadsLink" onClick={() => show("downloads")} aria-label="Pobieranie">
+          <Download />
+          {task ? task.percent + "%" : "Pobieranie"}
+          {ui.downloads.queue.length > 0 && <span>{ui.downloads.queue.length}</span>}
         </button>
-        <button onClick={() => visit("discord")}>
-          <DiscordIcon />
-          Discord
-        </button>
+        {ui.offline ? <span className="offlineStatus">Tryb offline</span> : (
+          <>
+            <button onClick={() => visit("forum")}>
+              <MessagesSquare />
+              Forum
+            </button>
+            <button onClick={() => visit("discord")}>
+              <DiscordIcon />
+              Discord
+            </button>
+          </>
+        )}
         <button
           className="icon"
           title="Ustawienia"
@@ -48,7 +58,7 @@ export function Header({ ui }: { ui: Launcher }) {
           <Settings />
         </button>
       </nav>
-      <WindowControls />
+      <WindowControls connection={ui.connection} />
     </header>
   )
 }

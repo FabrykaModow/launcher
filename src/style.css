@@ -41,12 +41,16 @@
   body {
     margin: 0;
     color: #f6f5f7;
-    background: #101014;
+    background: transparent;
+    clip-path: inset(0 round 10px);
     font:
       600 14px/1.5 Manrope,
       sans-serif;
     user-select: none;
     overflow: hidden;
+  }
+  #root {
+    background: #101014;
   }
   button {
     cursor: pointer;
@@ -55,7 +59,7 @@
       color 0.16s;
   }
   button:focus-visible {
-    outline: 2px solid #ff5963;
+    outline: 2px solid var(--color-ring);
     outline-offset: 3px;
   }
   button:disabled {
@@ -119,4 +123,7 @@
     animation: none !important;
     transition: none !important;
   }
+}
+:root {
+  --highlight: color-mix(in srgb, var(--color-primary), white 40%);
 }

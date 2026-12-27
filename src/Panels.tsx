@@ -11,6 +11,7 @@ import {
   Trash2,
   TriangleAlert,
 } from "lucide-react"
+import { Downloads } from "./components/Downloads"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { native } from "@/lib/launcher"
@@ -23,8 +24,10 @@ function Library({ ui }: { ui: Launcher }) {
       <DialogDescription>{ui.library.title}</DialogDescription>
       <div className="chapters">
         {ui.library.chapters.map((item) => {
-          const active = item.id === ui.chapter.id
-          const present = ui.game.chapters?.[item.id - 1]
+          const active = item.key === ui.chapter.key
+          const info = ui.game.installations?.[item.id - 1]
+          const job = ui.downloads.queue.find(j => j.key === item.key)
+          const present = info?.state === "installed" && (info.installed_mod ?? "ch" + item.id) === item.key
           return (
             <button
               key={item.key}
@@ -37,14 +40,14 @@ function Library({ ui }: { ui: Launcher }) {
                 <small>{item.subtitle}</small>
               </div>
               <span className="gameState" data-installed={!!present}>
-                {ui.loading ? "Sprawdzanie…" : present ? "Zainstalowany" : "Niezainstalowany"}
+                {job ? job.paused ? "Wstrzymano" : job === ui.downloads.active ? "W toku" : "W kolejce" : ui.loading ? "Sprawdzanie…" : present ? "Zainstalowany" : ui.offline ? "Niezainstalowany" : item.label}
               </span>
               {active ? <Check /> : <ChevronRight />}
             </button>
           )
         })}
       </div>
-      <Button variant="outline" onClick={() => ui.show("folder")}>
+      <Button variant="outline" disabled={!!ui.task} onClick={() => ui.show("folder")}>
         <FolderOpen />
         Folder gry
       </Button>
@@ -66,7 +69,7 @@ function Folder({ ui }: { ui: Launcher }) {
               <strong>Lokalizacja gry</strong>
               <p>{game.path || "Nie znaleziono folderu Poppy Playtime"}</p>
             </div>
-            <Button variant="outline" size="sm" disabled={loading} onClick={() => refresh(true)}>
+            <Button variant="outline" size="sm" disabled={loading || !!ui.downloads.queue.length} onClick={() => refresh(true)}>
               {game.path ? "Zmień" : "Wybierz"}
             </Button>
           </div>
@@ -86,7 +89,7 @@ function Folder({ ui }: { ui: Launcher }) {
             </p>
           )}
           <div className="row">
-            {!detected && (
+            {!detected && !ui.offline && (
               <Button onClick={() => visit("library")}>
                 <Gamepad2 />
                 Otwórz Steam
@@ -101,8 +104,8 @@ function Folder({ ui }: { ui: Launcher }) {
       {game.state === "manual" && (
         <p>Wykryto ręczną instalację. Launcher pozostawi jej pliki bez zmian.</p>
       )}
-      {game.state === "installed" && release && (
-        <Button disabled={loading || ui.running} onClick={() => ui.run(hasUpdate ? "update" : "repair")}>
+      {!ui.offline && game.state === "installed" && !ui.otherMod && release && (
+        <Button disabled={loading || ui.running || ui.starting || !!ui.queued} onClick={() => ui.run(hasUpdate ? "update" : "repair")}>
           <RefreshCw />
           {ui.running
             ? "Gra uruchomiona"
@@ -112,7 +115,7 @@ function Folder({ ui }: { ui: Launcher }) {
         </Button>
       )}
       {(game.state === "installed" || game.state === "recovery") && (
-        <Button variant="outline" disabled={ui.running} onClick={() => show("remove")}>
+        <Button variant="outline" disabled={ui.running || ui.starting || !!ui.queued} onClick={() => show("remove")}>
           <Trash2 />
           {game.state === "recovery" ? "Przywróć pliki" : "Usuń dubbing"}
         </Button>
@@ -124,6 +127,8 @@ function Folder({ ui }: { ui: Launcher }) {
 function Content({ ui, version }: { ui: Launcher; version: string }) {
   const { panel, game, chapter, visit, show, run } = ui
   switch (panel) {
+    case "downloads":
+      return <Downloads ui={ui} />
     case "library":
       return <Library ui={ui} />
     case "folder":
@@ -137,8 +142,9 @@ function Content({ ui, version }: { ui: Launcher; version: string }) {
             <button
               type="button"
               className="presenceSwitch"
+              disabled={ui.offline}
               role="switch"
-              aria-checked={ui.sharing}
+              aria-checked={!ui.offline && ui.sharing}
               onClick={ui.toggleSharing}
             >
               Pokaż aktywność na Discordzie
@@ -168,10 +174,10 @@ function Content({ ui, version }: { ui: Launcher; version: string }) {
             <li>Wybierz „Zainstaluj” i potwierdź pobranie dubbingu.</li>
             <li>Uruchom grę i wybierz rozdział.</li>
           </ol>
-          <Button variant="outline" onClick={() => visit("forum")}>
+          {!ui.offline && <Button variant="outline" onClick={() => visit("forum")}>
             <MessagesSquare />
             Zapytaj na forum
-          </Button>
+          </Button>}
         </>
       )
     case "setup":
@@ -195,7 +201,7 @@ function Content({ ui, version }: { ui: Launcher; version: string }) {
             <>
               <Button disabled={!ui.canInstall} onClick={() => run("online")}>
                 <Download />
-                Pobierz i zainstaluj · {chapter.release?.size}
+                {ui.task ? "Dodaj do kolejki" : "Pobierz i zainstaluj"} · {chapter.release?.size}
               </Button>
             </>
           ) : (
@@ -207,14 +213,14 @@ function Content({ ui, version }: { ui: Launcher; version: string }) {
       return (
         <>
           <DialogTitle>
-            {game.state === "recovery" ? "Przywrócić pliki gry?" : "Usunąć polski dubbing?"}
+            {game.state === "recovery" ? "Przywrócić pliki gry?" : ui.installedTitle ? "Usunąć dubbing „" + ui.installedTitle + "”?" : "Usunąć polski dubbing?"}
           </DialogTitle>
           <DialogDescription>
             {game.state === "recovery"
               ? "Launcher dokończy odzyskiwanie plików po przerwanej operacji."
               : "Launcher przywróci oryginalne pliki rozdziału z kopii zapasowej. Zapisy gry pozostaną bez zmian."}
           </DialogDescription>
-          <Button disabled={ui.loading || ui.running} onClick={() => run("remove")}>
+          <Button disabled={ui.loading || ui.running || ui.starting || !!ui.queued} onClick={() => run("remove")}>
             {game.state === "recovery" ? "Odzyskaj pliki" : "Przywróć oryginalne pliki"}
           </Button>
           <Button variant="outline" onClick={() => show(null)}>

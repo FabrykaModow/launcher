@@ -1,0 +1,75 @@
+.downloadsLink span {
+  padding: 1px 6px;
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+  font-size: 11px;
+  border-radius: 6px;
+}
+.downloadControls, .emptyQueue, .finishedJob {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.downloadList {
+  display: grid;
+  gap: 12px;
+  max-height: 48vh;
+  overflow-y: auto;
+}
+.downloadRow, .emptyQueue {
+  padding: 16px;
+  background: #101015;
+  border: 1px solid #ffffff12;
+  border-radius: 12px;
+}
+.downloadRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.downloadRow small {
+  display: block;
+  color: #b6b5c1;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.downloadRow [data-slot="progress"], .downloadRow p {
+  grid-column: 1/-1;
+}
+.downloadRow p {
+  overflow-wrap: anywhere;
+  color: #ffa1aa;
+  font-size: 12px;
+}
+.downloadControls button:hover:enabled {
+  color: var(--highlight);
+}
+.emptyQueue {
+  flex-direction: column;
+  justify-content: center;
+  min-height: 115px;
+  color: #b6b5c1;
+}
+.emptyQueue svg {
+  color: var(--highlight);
+}
+.finishedJob {
+  color: #ceced7;
+  font-size: 12px;
+}
+.finishedJob svg {
+  width: 16px;
+  color: #62d6ab;
+}
+.panel .downloadControls button[data-slot="button"] {
+  min-height: 32px;
+}
+.downloadStats {
+  display: flex;
+  justify-content: space-between;
+  grid-column: 1/-1;
+  font-size: 12px;
+  color: #b6b5c1;
+  font-variant-numeric: tabular-nums;
+}

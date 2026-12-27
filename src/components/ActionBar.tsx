@@ -10,14 +10,15 @@ import {
   Play,
   RotateCcw,
 } from "lucide-react"
+import { DownloadControls } from "./Downloads"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import { native } from "@/lib/launcher"
 import type { Launcher } from "@/lib/useLauncher"
 
 function Transfer({ ui }: { ui: Launcher }) {
-  const { task, stop, stopping } = ui
-  if (!task) return null
+  const { task, active, stopping, pausing } = ui.downloads
+  if (!task || !active) return null
   const stats = task.transfer
   const speed = (n: number) =>
     n.toLocaleString("pl-PL", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " MB/s"
@@ -27,7 +28,7 @@ function Transfer({ ui }: { ui: Launcher }) {
   return (
     <div className="transfer" role="status">
       <div>
-        <strong>{stopping ? "Anulowanie…" : task.stage}</strong>
+        <strong>{stopping ? pausing ? "Wstrzymywanie…" : "Anulowanie…" : task.stage}</strong>
         <span>{task.percent}%</span>
       </div>
       <Progress aria-label={task.stage} value={task.percent} />
@@ -47,9 +48,7 @@ function Transfer({ ui }: { ui: Launcher }) {
           </span>
         </div>
       )}
-      <Button variant="outline" onClick={stop} disabled={stopping || task.percent >= 98}>
-        Anuluj
-      </Button>
+      <DownloadControls ui={ui} job={active} />
     </div>
   )
 }
@@ -62,6 +61,13 @@ function controls(ui: Launcher) {
       icon: <LoaderCircle className="animate-spin" />,
       title: "Sprawdzanie plików gry",
       body: "Wyszukiwanie bibliotek Steam…",
+    }
+  if (ui.queued && !(ui.offline && detected && !ui.task))
+    return {
+      icon: <Download />,
+      title: ui.queued.failure ? "Pobieranie przerwane" : ui.queued.paused ? "Wstrzymano pobieranie" : "W kolejce",
+      body: ui.queued.title + " · " + ui.queued.percent + "%",
+      action: <Button variant="outline" onClick={() => show("downloads")}>Zarządzaj pobieraniem</Button>,
     }
   if (game.running === chapter.id)
     return {
@@ -87,31 +93,56 @@ function controls(ui: Launcher) {
         </Button>
       ),
     }
-  if (installed)
+  if (ui.offline && !detected)
+    return {
+      icon: <FolderSearch />,
+      missing: true,
+      title: "Nie wykryto rozdziału " + chapter.id,
+      body: "Wskaż folder z zainstalowaną grą.",
+      action: (
+        <Button className="cta" variant="outline" disabled={loading || !!ui.downloads.queue.length} onClick={() => ui.refresh(true)}>
+          Wybierz folder
+        </Button>
+      ),
+    }
+  if (!ui.offline && ui.otherMod && chapter.release)
+    return {
+      icon: <Headphones />,
+      title: ui.installedTitle ? "Zainstalowano: " + ui.installedTitle : "Zainstalowano inny dubbing",
+      body: "Usuń obecny dubbing, aby zainstalować wybraną wersję.",
+      action: (
+        <Button variant="outline" className="cta" disabled={loading} onClick={() => show("remove")}>
+          Usuń obecny dubbing
+        </Button>
+      ),
+    }
+  if (installed || ui.offline)
     return {
       icon: <CircleCheck />,
       positive: true,
-      title: hasUpdate
+      title: ui.offline && !installed
+        ? ui.otherMod && ui.installedTitle ? "Zainstalowano: " + ui.installedTitle : "Rozdział " + chapter.id + " jest zainstalowany"
+        : hasUpdate
         ? "Dostępna aktualizacja"
         : game.state === "manual"
         ? "Instalacja ręczna"
         : "Dubbing zainstalowany",
-      body: hasUpdate ? (
+      body: ui.offline ? (game.direct_launch ? "Możesz grać offline." : "Uruchom grę przez Steam w trybie offline.") : hasUpdate ? (
         <button onClick={() => show("folder")}>
           Zarządzaj wydaniem <ArrowUpRight />
         </button>
       ) : (
-        "Uruchom grę i wybierz " + name + "."
+        game.direct_launch ? "Uruchom bezpośrednio " + name + "." : "Uruchom grę i wybierz " + name + "."
       ),
       action: hasUpdate ? (
-        <Button className="cta" disabled={loading} onClick={() => ui.run("update")}>
+        <Button className="cta" disabled={loading || ui.starting} onClick={() => ui.run("update")}>
           <Download />
           Aktualizuj
         </Button>
       ) : (
-        <Button className="cta" onClick={() => visit("steam")}>
+        <Button className="cta" disabled={loading || !!ui.task || ui.starting || !!game.running} onClick={ui.play}>
           <Play fill="currentColor" />
-          Uruchom grę
+          {ui.starting ? "Uruchamianie…" : game.running ? "Gra uruchomiona" : game.direct_launch ? "Zagraj" : "Uruchom grę"}
         </Button>
       ),
     }
@@ -154,7 +185,7 @@ function controls(ui: Launcher) {
             Otwórz Steam <ArrowUpRight />
           </button>{" "}
           lub{" "}
-          <button disabled={loading} onClick={() => ui.refresh(true)}>
+          <button disabled={loading || !!ui.downloads.queue.length} onClick={() => ui.refresh(true)}>
             wskaż folder gry
           </button>
         </>
@@ -174,14 +205,14 @@ function controls(ui: Launcher) {
     action: (
       <Button className="cta" disabled={!canInstall} onClick={() => show("setup")}>
         <Download />
-        Zainstaluj
+        {ui.task ? "Dodaj do kolejki" : "Zainstaluj"}
       </Button>
     ),
   }
 }
 
 export function ActionBar({ ui }: { ui: Launcher }) {
-  if (ui.task)
+  if (ui.task && ui.downloads.active?.key === ui.chapter.key)
     return (
       <section className="dock">
         <Transfer ui={ui} />

@@ -22,6 +22,8 @@ struct Entry {
 
 #[derive(Deserialize, serde::Serialize)]
 pub struct Release {
+    #[serde(default, rename = "modId")]
+    pub mod_id: Option<String>,
     pub url: String,
     pub sha256: String,
     bytes: u64,
@@ -44,9 +46,12 @@ impl Release {
         let zip = self.url.strip_prefix("https://r2.retii.dev/").unwrap_or("");
         ensure!(
             zip.ends_with(".zip")
-                && zip
-                    .bytes()
-                    .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c)),
+                && zip.split('/').all(|segment| !segment.is_empty()
+                    && segment != "."
+                    && segment != ".."
+                    && segment
+                        .bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))),
             "Nieprawidłowy adres ZIP."
         );
         let valid_hash = |s: &str| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit());
@@ -106,45 +111,20 @@ fn safe_path(path: &Path) -> Result<bool> {
     }
 }
 
+fn project(root: &Path) -> Option<(u8, &'static crate::layout::Rules)> {
+    crate::layout::current().project(root.parent()?.file_name()?)
+}
+
 fn is_chapter_one(root: &Path) -> bool {
-    root.parent()
-        .and_then(Path::file_name)
-        .is_some_and(|name| name.eq_ignore_ascii_case("Poppy_Playtime"))
+    matches!(project(root), Some((1, _)))
 }
 
 fn content_chapter(root: &Path) -> Option<u8> {
     if !root.file_name()?.eq_ignore_ascii_case("Content") {
         return None;
     }
-    let project = root.parent()?.file_name()?;
-    let (chapter, markers): (u8, &[&str]) = if is_chapter_one(root) {
-        (
-            1,
-            &[
-                "pakchunk0-WindowsNoEditor.pak",
-                "Poppy_Playtime-WindowsNoEditor.pak",
-                "Poppy_Playtime-Windows.pak",
-            ],
-        )
-    } else if ["ch2_pro", "Playtime4_Prototype", "Playtime_Prototype4"]
-        .iter()
-        .any(|name| project.eq_ignore_ascii_case(name))
-    {
-        (
-            2,
-            &[
-                "Playtime_Prototype4-WindowsNoEditor.pak",
-                "ch2_pro-Windows.pak",
-                "Playtime4_Prototype-Windows.pak",
-                "pakchunk0-Windows.pak",
-                "Playtime_Prototype4-Windows.pak",
-                "Playtime4_Prototype-WindowsNoEditor.pak",
-                "pakchunk0-WindowsNoEditor.pak",
-            ],
-        )
-    } else {
-        return None;
-    };
+    let (chapter, rules) = project(root)?;
+    let markers = &rules.markers;
     let paks = root.join("Paks");
     let movies = root.join("Movies");
     if !safe_path(&paks).ok()? || !safe_path(&movies).ok()? || !movies.is_dir() {
@@ -159,6 +139,21 @@ fn content_chapter(root: &Path) -> Option<u8> {
 pub fn scan(start: &Path) -> [Option<PathBuf>; 3] {
     use std::collections::VecDeque;
     let mut found = [None, None, None];
+    for (index, rules) in crate::layout::current().rules().into_iter().enumerate() {
+        found[index] = rules.paths.iter().find_map(|path| {
+            let mut dir = start.to_owned();
+            for component in path.split('/') {
+                dir.push(component);
+                if !safe_path(&dir).ok()? {
+                    return None;
+                }
+            }
+            (content_chapter(&dir) == Some(index as u8 + 1)).then_some(dir)
+        });
+    }
+    if found[0].is_some() && found[1].is_some() {
+        return found;
+    }
     let mut pending = VecDeque::from([start.to_owned()]);
     while let Some(dir) = pending.pop_front() {
         if let Some(chapter) = content_chapter(&dir) {
@@ -220,7 +215,7 @@ fn validate(root: &Path) -> Result<()> {
     Ok(())
 }
 
-pub fn installed_info(root: &Path) -> Option<(String, String)> {
+pub fn installed_info(root: &Path) -> Option<(String, String, String)> {
     let dir = backup(root);
     let path = dir.join("plan.json");
     if !dir.join("installed").is_file()
@@ -231,10 +226,21 @@ pub fn installed_info(root: &Path) -> Option<(String, String)> {
         return None;
     }
     match serde_json::from_slice(&fs::read(path).ok()?).ok()? {
-        Plan::Current { release, .. } => Some((release.sha256, release.version)),
+        Plan::Current { release, .. } => Some((
+            release.sha256,
+            release.version,
+            release.mod_id.unwrap_or_else(|| {
+                if is_chapter_one(root) {
+                    "ch1".into()
+                } else {
+                    "ch2".into()
+                }
+            }),
+        )),
         Plan::Legacy(_) => Some((
             "9631113d8f01560c9a96e7a6af3fa5fa99e54c3c4c4cf755dadfab97abed0873".into(),
             "1.1".into(),
+            "ch2".into(),
         )),
     }
 }
@@ -247,15 +253,12 @@ pub fn state(root: &Path) -> &'static str {
         "installed"
     } else if dir.exists() {
         "recovery"
-    } else if if is_chapter_one(root) {
-        ["OpowiescPoppilijna_P.pak", "SwiateczneCzapeczki_p.pak"]
+    } else if project(root).is_some_and(|(_, rules)| {
+        rules
+            .manual_paks
             .iter()
-            .any(|name| root.join("Paks").join(name).exists())
-    } else {
-        entries()
-            .iter()
-            .any(|e| e.path.starts_with("Paks/") && root.join(&e.path).exists())
-    } {
+            .any(|name| root.join("Paks").join(name).is_file())
+    }) {
         "manual"
     } else {
         "ready"
@@ -335,6 +338,23 @@ fn check_space(root: &Path, required: u64) -> Result<()> {
         required.div_ceil(1000000),
         free / 1000000
     );
+    Ok(())
+}
+
+fn partial_path(root: &Path, hash: &str) -> Result<std::path::PathBuf> {
+    ensure!(
+        hash.len() == 64 && hash.bytes().all(|c| c.is_ascii_hexdigit()),
+        "Nieprawidłowa suma ZIP."
+    );
+    Ok(root.with_file_name(format!(".fm-{hash}.part")))
+}
+
+pub fn discard_partial(root: &Path, hash: &str) -> Result<()> {
+    validate(root)?;
+    let path = partial_path(root, hash)?;
+    if safe_path(&path)? {
+        fs::remove_file(path)?;
+    }
     Ok(())
 }
 
@@ -489,7 +509,7 @@ fn install_from<R: Read>(
         .tempdir_in(root.parent().unwrap())?;
     let list = &release.files;
     report("Pobieranie dubbingu", 0)?;
-    let partial = root.with_file_name(format!(".fm-{}.part", release.sha256));
+    let partial = partial_path(root, &release.sha256)?;
     let mut extra = 0u64;
     if updating {
         let (flags, _) = read_plan(&dir)?;
@@ -793,6 +813,12 @@ mod tests {
         let transfer = |_: u64, _: Transfer| Ok(());
         assert!(check_space(&root, u64::MAX).is_err());
         let mut r = fixture();
+        let partial = partial_path(&root, &r.sha256)?;
+        fs::write(&partial, b"partial")?;
+        assert!(discard_partial(&root, "../other").is_err());
+        assert!(partial.exists());
+        discard_partial(&root, &r.sha256)?;
+        assert!(!partial.exists());
         for version in ["1.1", "1.2"] {
             let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
             r.version = version.into();
@@ -871,6 +897,7 @@ mod tests {
 
     fn fixture() -> Release {
         Release {
+            mod_id: None,
             url: "https://r2.retii.dev/test.zip".into(),
             version: "1.1".into(),
             sha256: "9631113d8f01560c9a96e7a6af3fa5fa99e54c3c4c4cf755dadfab97abed0873".into(),
@@ -882,6 +909,11 @@ mod tests {
     fn rejects_unsafe_data() {
         let mut release = fixture();
         release.validate().unwrap();
+        release.url = "https://r2.retii.dev/pp/ch2/test.zip".into();
+        release.validate().unwrap();
+        let mut bad = fixture();
+        bad.url = "https://r2.retii.dev/../test.zip".into();
+        assert!(bad.validate().is_err());
         release.files[0].path = "Paks/../evil_P.pak".into();
         assert!(release.validate().is_err());
     }

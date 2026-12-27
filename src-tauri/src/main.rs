@@ -3,6 +3,7 @@
 mod api;
 mod install;
 mod jobs;
+mod layout;
 mod library;
 mod links;
 mod presence;
@@ -93,8 +94,12 @@ fn main() {
             choose,
             jobs::change,
             jobs::cancel,
+            jobs::discard_partial,
             links::open_link,
+            library::play,
             api::latest_version,
+            api::accept_catalog,
+            api::offline_catalog,
             api::launcher_data
         ])
         .run(tauri::generate_context!())

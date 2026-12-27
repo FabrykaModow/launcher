@@ -1,6 +1,6 @@
 {
   "productName": "Fabryka Modów",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "identifier": "pl.fabrykamodow.launcher",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -19,11 +19,11 @@
         "resizable": false,
         "maximizable": false,
         "center": true,
-        "backgroundColor": "#101014"
+        "transparent": true
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' asset: data:; style-src 'self' 'unsafe-inline'; font-src 'self'"
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' asset: data: https://r2.retii.dev; style-src 'self' 'unsafe-inline'; font-src 'self'"
     }
   },
   "bundle": {

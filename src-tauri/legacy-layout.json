@@ -1,0 +1,51 @@
+{
+  "steamPaths": [
+    "Poppy Playtime",
+    "common/Poppy Playtime"
+  ],
+  "chapters": {
+    "ch1": {
+      "paths": [
+        "WindowsNoEditor/Poppy_Playtime/Content"
+      ],
+      "projects": [
+        "Poppy_Playtime"
+      ],
+      "markers": [
+        "pakchunk0-WindowsNoEditor.pak",
+        "Poppy_Playtime-WindowsNoEditor.pak",
+        "Poppy_Playtime-Windows.pak"
+      ],
+      "manualPaks": [
+        "OpowiescPoppilijna_P.pak",
+        "SwiateczneCzapeczki_p.pak"
+      ],
+      "directLaunch": true
+    },
+    "ch2": {
+      "paths": [
+        "Playtime_Prototype4/Playtime_Prototype4/Content",
+        "WindowsNoEditor/Playtime_Prototype4/Content",
+        "Playtime4_Prototype/ch2_pro/Content"
+      ],
+      "projects": [
+        "ch2_pro",
+        "Playtime4_Prototype",
+        "Playtime_Prototype4"
+      ],
+      "markers": [
+        "Playtime_Prototype4-WindowsNoEditor.pak",
+        "ch2_pro-Windows.pak",
+        "Playtime4_Prototype-Windows.pak",
+        "pakchunk0-Windows.pak",
+        "Playtime_Prototype4-Windows.pak",
+        "Playtime4_Prototype-WindowsNoEditor.pak",
+        "pakchunk0-WindowsNoEditor.pak"
+      ],
+      "manualPaks": [
+        "PolishPlaytime2Cenzura_1.1_P.pak"
+      ],
+      "directLaunch": true
+    }
+  }
+}

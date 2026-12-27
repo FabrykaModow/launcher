@@ -46,12 +46,8 @@ fn chapter_for_path(path: &Path) -> Option<u8> {
             return chapter;
         }
         if chapter.is_none() {
-            chapter = if folder.eq_ignore_ascii_case("Playtime4_Prototype")
-                || folder.eq_ignore_ascii_case("ch2_pro")
-            {
-                Some(2)
-            } else if folder.eq_ignore_ascii_case("Poppy_Playtime") {
-                Some(1)
+            chapter = if let Some((number, _)) = crate::layout::current().project(folder) {
+                Some(number)
             } else {
                 crate::library::CHAPTER_DIRS
                     .iter()

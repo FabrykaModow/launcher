@@ -1,0 +1,114 @@
+.newsBox {
+  position: absolute;
+  top: 20px;
+  right: var(--pad);
+  width: clamp(238px, 25vw, 294px);
+  height: 118px;
+  overflow: hidden;
+  border: 1px solid #ffffff24;
+  border-radius: 13px;
+  background: #17171e;
+  box-shadow: 0 8px 26px #0004;
+  isolation: isolate;
+}
+.newsBox button:focus-visible {
+  outline-offset: -3px;
+  border-radius: 6px;
+}
+.newsStory {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  text-align: left;
+  padding: 10px 36px 29px 16px;
+  isolation: isolate;
+  animation: fade 0.4s ease-out;
+}
+.newsStory img,
+.newsStory::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.newsStory::before {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(90deg, #101016fa, #101016ad 56%, #10101622),
+    linear-gradient(0deg, #0b0b10ed, transparent 70%);
+}
+.newsStory span {
+  color: var(--highlight);
+  font-size: 10px;
+  letter-spacing: 0.11em;
+  font-weight: 800;
+  text-transform: uppercase;
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.newsStory strong {
+  margin-top: 5px;
+  font-size: 16px;
+  line-height: 1.24;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.newsStory > svg {
+  position: absolute;
+  right: 12px;
+  top: 16px;
+  width: 16px;
+  height: 16px;
+  filter: drop-shadow(0 1px 3px #000);
+}
+.newsStory:hover:enabled > svg {
+  color: var(--highlight);
+}
+.newsDots {
+  position: absolute;
+  bottom: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.newsDots button {
+  width: 17px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+}
+.newsDots button::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffffff60;
+  transition: background 0.22s, transform 0.22s;
+}
+.newsDots button:hover::after {
+  background: white;
+}
+.newsDots button[aria-current]::after {
+  background: var(--color-primary);
+  transform: scale(1.25);
+}
+@media (prefers-reduced-motion: reduce) {
+  .newsStory {
+    animation: none;
+  }
+}

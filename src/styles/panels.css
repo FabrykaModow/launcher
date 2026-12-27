@@ -84,11 +84,11 @@
   margin-top: 3px;
 }
 .chapter[aria-current] {
-  background: #f72d4110;
-  border-color: #ff45574a;
+  background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+  border-color: color-mix(in srgb, var(--color-primary) 38%, transparent);
 }
 .chapter[aria-current] > svg {
-  color: #ff6771;
+  color: var(--highlight);
 }
 .gameState {
   margin-left: auto;

@@ -43,6 +43,28 @@ pub fn cancel() {
     let _ = PHASE.compare_exchange(ACTIVE, CANCELLED, Ordering::AcqRel, Ordering::Acquire);
 }
 
+#[tauri::command]
+pub async fn discard_partial(
+    app: tauri::AppHandle,
+    chapter: u8,
+    expected: String,
+    sha256: String,
+) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<()> {
+        let status = library::inspect(&config(&app)?);
+        ensure!(
+            !expected.is_empty() && status.path == expected,
+            "Zmieniono folder gry."
+        );
+        let root = install::locate_chapter(std::path::Path::new(&status.path), chapter)
+            .context("Nie znaleziono plików rozdziału.")?;
+        install::discard_partial(&root, &sha256)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(as_text)
+}
+
 fn checkpoint(percent: u64) -> Result<()> {
     if percent >= 98 {
         let _ = PHASE.compare_exchange(ACTIVE, COMMITTING, Ordering::AcqRel, Ordering::Acquire);
@@ -60,6 +82,7 @@ pub async fn change(
     mode: Mode,
     expected: String,
     chapter: u8,
+    mod_id: String,
     sha256: Option<String>,
 ) -> Result<bool, String> {
     if !matches!(chapter, 1 | 2) {
@@ -70,7 +93,7 @@ pub async fn change(
         None
     } else {
         Some(
-            current_release(chapter, sha256.as_deref())
+            current_release(chapter, &mod_id, sha256.as_deref())
                 .await
                 .map_err(as_text)?,
         )
@@ -123,6 +146,13 @@ fn run_change(
                     },
                 "Zmieniono stan instalacji."
             );
+            if mode != Mode::Online {
+                ensure!(
+                    installation.installed_mod.is_some()
+                        && installation.installed_mod == release.mod_id,
+                    "Najpierw usuń zainstalowany dubbing."
+                );
+            }
             if mode == Mode::Repair {
                 ensure!(
                     installation

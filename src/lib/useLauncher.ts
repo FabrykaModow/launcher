@@ -1,48 +1,57 @@
 import { useEffect, useRef, useState } from "react"
 import type { Catalog, Chapter } from "./catalog"
 import {
-  cancel,
-  change,
   missing,
   open,
+  openNews,
   read,
   playing,
+  playChapter,
   setPresence,
-  subscribe,
   type Mode,
   type LinkKey,
-  type Task,
 } from "./launcher"
+import { useDownloads } from "./useDownloads"
 
-type Panel = "library" | "settings" | "folder" | "help" | "setup" | "remove" | null
+type Panel = "downloads" | "library" | "settings" | "folder" | "help" | "setup" | "remove" | null
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-export function useLauncher(library: Catalog) {
-  const [chapter, setChapter] = useState(library.chapters.find((c) => c.id === 2) ?? library.chapters[0])
+export type Connection = { offline: boolean; checking: boolean; reconnect: () => void; message: string }
+
+export function useLauncher(library: Catalog, connection: Connection) {
+  const { offline } = connection
+  const [selected, setChapter] = useState(library.defaultChapter)
+  const chapter = library.chapters.find(c => c.key === selected) ?? library.chapters[0]
   const [panel, setPanel] = useState<Panel>(null)
   const [status, setGame] = useState(missing)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
-  const [task, setTask] = useState<Task | null>(null)
-  const [stopping, setStopping] = useState(false)
   const [sharing, setSharing] = useState(() => localStorage.getItem("discordPresence") !== "false")
   const reading = useRef(false)
   const busy = useRef(false)
+  const [starting, setStarting] = useState(false)
+  const downloads = useDownloads({ busy, blocked: loading || starting, offline, refresh, notice: setNotice, error: setError })
+  const { task } = downloads
+  const queued = downloads.queue.find(j => j.chapter === chapter.id)
   const game = { ...status, ...(status.installations?.[chapter.id - 1] ?? { state: "missing" as const }) }
   const release = chapter.release
   const detected = game.state !== "missing" && !!game.chapters?.[chapter.id - 1]
-  const installed = game.state === "installed" || game.state === "manual"
+  const installedKey = game.installed_mod ?? "ch" + chapter.id
+  const otherMod = game.state === "installed" && installedKey !== chapter.key
+  const installedTitle = library.chapters.find(c => c.key === installedKey)?.title
+  const installed = (game.state === "installed" && !otherMod) || (game.state === "manual" && !!release)
   const running = game.running === chapter.id
   const attempted = useRef(new Set<string>())
   const hasUpdate = !!(
+    !offline && !otherMod &&
     release &&
     game.state === "installed" &&
     game.installed_hash &&
     game.installed_hash.toLowerCase() !== release.sha256.toLowerCase()
   )
   const canInstall =
-    !running && !!release && detected && game.state === "ready" && !loading && !task
+    !offline && !running && !!release && detected && game.state === "ready" && !loading && !queued && !starting
 
   function show(next: Panel) {
     setError("")
@@ -50,11 +59,26 @@ export function useLauncher(library: Catalog) {
     setPanel(next)
   }
   function select(item: Chapter) {
-    setChapter(item)
+    setChapter(item.key)
     show(null)
   }
+  async function play() {
+    if (starting || game.running || loading || task) return
+    setStarting(true)
+    setError("")
+    try {
+      await playChapter(chapter.id, game.path)
+      await new Promise((resolve) => window.setTimeout(resolve, 3000))
+      await refresh()
+    } catch (e) {
+      setError(messageOf(e))
+    } finally {
+      setStarting(false)
+    }
+  }
   function visit(key: LinkKey) {
-    open(key, release).catch((e) => setError(messageOf(e)))
+    if (offline) return
+    open(key, library.links, release).catch((e) => setError(messageOf(e)))
   }
   async function refresh(pick = false, announce = false) {
     if (reading.current || busy.current) return
@@ -77,7 +101,7 @@ export function useLauncher(library: Catalog) {
   }
   async function toggleSharing() {
     try {
-      await setPresence(!sharing)
+      if (offline) return
       localStorage.setItem("discordPresence", String(!sharing))
       setSharing(!sharing)
     } catch (e) {
@@ -85,14 +109,11 @@ export function useLauncher(library: Catalog) {
     }
   }
   useEffect(() => {
-    void setPresence(sharing).catch((e) => setError(messageOf(e)))
+    void setPresence(!offline && sharing).catch((e) => setError(messageOf(e)))
+    if (offline) setPanel(old => old === "setup" ? null : old)
+  }, [offline, sharing])
+  useEffect(() => {
     void refresh()
-    const off = subscribe(
-      (t) => {
-        if (busy.current) setTask(t)
-      },
-      () => setError("Poczekaj na zakończenie operacji lub ją anuluj."),
-    )
     const focus = () => void refresh()
     let active = true
     const timer = window.setInterval(async () => {
@@ -107,7 +128,6 @@ export function useLauncher(library: Catalog) {
     return () => {
       active = false
       window.clearInterval(timer)
-      off?.()
       window.removeEventListener("focus", focus)
     }
   }, [])
@@ -118,6 +138,8 @@ export function useLauncher(library: Catalog) {
   }, [notice])
   useEffect(() => {
     if (
+      queued || starting ||
+      !chapter.autoUpdate ||
       !hasUpdate ||
       running ||
       loading ||
@@ -137,58 +159,27 @@ export function useLauncher(library: Catalog) {
       { length: Math.max(next.length, current.length) },
       (_, i) => (next[i] ?? 0) - (current[i] ?? 0),
     ).find((n) => n !== 0)
-    if (diff && diff > 0 && !attempted.current.has(game.path + release.sha256)) void run("update")
-  }, [hasUpdate, running, loading, task, panel, game.path, game.installed_version, release, detected])
-  async function run(mode: Mode) {
-    if (!game.path || busy.current || reading.current) return
+    if (diff && diff > 0 && !attempted.current.has(game.path + release.sha256)) run("update")
+  }, [queued, starting, chapter.autoUpdate, hasUpdate, running, loading, task, panel, game.path, game.installed_version, release, detected])
+  function run(mode: Mode) {
+    if (offline && mode !== "remove") return
+    if (!game.path || reading.current || queued || starting) return
     if (running || loading) return
     if (mode === "remove" && !["installed", "recovery"].includes(game.state)) return
     if (mode === "online" && !canInstall) return
     if (mode === "repair" || mode === "update") {
-      if (!release || game.state !== "installed" || !detected) return
+      if (otherMod || !release || game.state !== "installed" || !detected) return
       if (mode === "update") attempted.current.add(game.path + release.sha256)
     }
-    busy.current = true
-    show(null)
-    setStopping(false)
-    setTask({ stage: "Przygotowanie…", percent: 0 })
-    try {
-      if (await change(mode, game.path, chapter.id, release?.sha256)) {
-        setError("")
-        setNotice(
-          mode === "remove"
-            ? game.state === "recovery"
-              ? "Odzyskano pliki."
-              : "Przywrócono oryginalne pliki gry."
-            : mode === "update"
-            ? "Zaktualizowano dubbing do wersji " + release?.version + "."
-            : mode === "repair"
-            ? "Naprawiono dubbing."
-            : "Dubbing został zainstalowany.",
-        )
-      } else setNotice("Wszystkie pliki dubbingu są poprawne.")
-    } catch (e) {
-      if (messageOf(e) === "Anulowano operację.") {
-        setError("")
-        setNotice(messageOf(e))
-      } else setError(messageOf(e))
-    } finally {
-      busy.current = false
-      await refresh()
-      setTask(null)
-    }
-  }
-  async function stop() {
-    setStopping(true)
-    try {
-      await cancel()
-    } catch (e) {
-      setStopping(false)
-      setError(messageOf(e))
-    }
+    show(task ? "downloads" : null)
+    downloads.enqueue(chapter, mode, game.path)
   }
   return {
+    downloads,
+    queued,
     chapter,
+    connection,
+    offline,
     library,
     panel,
     show,
@@ -197,16 +188,19 @@ export function useLauncher(library: Catalog) {
     loading,
     release,
     installed,
+    installedTitle,
+    otherMod,
     running,
     hasUpdate,
     detected,
     canInstall,
+    play,
+    starting,
     visit,
+    visitNews: (url: string) => openNews(url).catch(e => setError(messageOf(e))),
     refresh,
     task,
     run,
-    stopping,
-    stop,
     sharing,
     toggleSharing,
     error,

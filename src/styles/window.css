@@ -98,7 +98,7 @@ nav {
   margin-left: auto;
   gap: 6px;
 }
-nav button:nth-child(2) svg {
+nav button svg[viewBox="0 0 24 24"]:not(.lucide) {
   width: 20px;
   height: 20px;
 }
@@ -154,4 +154,25 @@ footer button {
 .build .icon svg {
   width: 15px;
   height: 15px;
+}
+.offlineStatus {
+  color: #bfbfc9;
+  font-size: 12px;
+}
+.windows .reconnect {
+  width: auto;
+  padding: 0 12px;
+  height: 32px;
+  margin-right: 7px;
+  font-size: 12px;
+  font-weight: 750;
+  background: #ffffff09;
+  border: 1px solid #ffffff1a;
+}
+.reconnect svg {
+  color: #f8c677;
+  width: 15px;
+}
+.windows .reconnect:disabled {
+  cursor: wait;
 }
